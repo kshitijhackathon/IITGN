@@ -1,6 +1,6 @@
-# [Project name]
+# FraudShield AI – Bank of Baroda Hackathon
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A complete banking fraud detection platform built for the Bank of Baroda hackathon. Real-time fraud monitoring, risk scoring, and customer mobile app.
 
 ## Run & Operate
 
@@ -9,7 +9,13 @@ _Replace the heading above with the project's name, and this line with one sente
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
+- `pnpm --filter @workspace/scripts run seed` — seed the database with demo data
 - Required env: `DATABASE_URL` — Postgres connection string
+
+## Demo Credentials
+
+- **Admin Panel**: `admin@fraudshield.com` / `admin123`
+- **Mobile App**: `demo@example.com` / `password123` (or any seeded user)
 
 ## Stack
 
@@ -22,15 +28,25 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `lib/db/src/schema/` — DB schema (source of truth)
+- `lib/api-spec/openapi.yaml` — API contract (source of truth)
+- `lib/api-client-react/src/generated/` — auto-generated React Query hooks + Zod schemas
+- `artifacts/api-server/src/routes/` — Express route handlers
+- `artifacts/admin-panel/src/pages/admin/` — Admin panel pages
+- `artifacts/mobile/app/` — Expo mobile app screens
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Contract-first: OpenAPI spec drives codegen for all client hooks and validation schemas. Always update `openapi.yaml` and run codegen before implementing routes or consuming in clients.
+- All DB inserts use schema-derived Zod validation from `drizzle-zod`.
+- `transactionsTable` uses `receiverAccount` + `receiverName` (not-null) and `timestamp` (not `createdAt`).
+- `alertsTable` uses `alertType` + `description` (not-null), no `type`/`message` fields.
+- `auditLogsTable` uses `actor` text + `actorType` enum (not a userId FK). No `userId` field.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- **Admin Panel** (`/`): Full fraud analyst dashboard — live risk metrics, user management (block/freeze/unblock), alert triage, fraud pattern analysis, geo monitoring, and audit log.
+- **Mobile App** (`/mobile/`): Customer-facing Expo app — account overview, transaction history, alert notifications, login history, and profile management.
 
 ## User preferences
 
@@ -38,7 +54,12 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Run `pnpm --filter @workspace/api-spec run codegen` after any OpenAPI spec change before writing frontend code.
+- `pnpm --filter @workspace/db run push` to sync schema to DB after schema changes.
+- `pnpm --filter @workspace/scripts run seed` to populate demo data.
+- Mobile Expo workflow may crash with ENOENT on vite deps temp dirs (race condition with admin-panel). Restart the mobile workflow to fix.
+- `useGetUser(userId)`, `useGetUserInvestigation(userId)`, `useGetUserRiskTimeline(userId)` take a bare `number`, not `{userId}`.
+- Mutation hooks (`useBlockUser`, `useUnblockUser`, `useFreezeUser`, `useResolveAlert`, `useInvestigateAlert`) take `{userId}` or `{alertId}` objects.
 
 ## Pointers
 

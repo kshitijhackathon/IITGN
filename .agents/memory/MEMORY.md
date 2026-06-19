@@ -1,0 +1,2 @@
+- [FraudShield schema quirks](fraudshield-schema.md) — transactions, alerts, loginLogs, auditLogs have non-obvious field names vs what you'd expect.
+- [Generated hook signatures](generated-hook-signatures.md) — query hooks take bare params, mutation hooks take object params; easy to mix up.

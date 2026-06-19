@@ -3,20 +3,38 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: FraudShield AI – Banking Fraud Detection Platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: users
+    description: User management
+  - name: devices
+    description: Device management
+  - name: transactions
+    description: Transaction management
+  - name: alerts
+    description: Alert management
+  - name: loginLogs
+    description: Login history
+  - name: auditLogs
+    description: Audit log management
+  - name: admin
+    description: Admin operations
+  - name: dashboard
+    description: Dashboard summary endpoints
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +42,672 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─── AUTH ──────────────────────────────────────────────────────────
+  /auth/register:
+    post:
+      operationId: registerUser
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserRegistration"
+      responses:
+        "201":
+          description: User registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Email already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: loginUser
+      tags: [auth]
+      summary: Login as a regular user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserLogin"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logoutUser
+      tags: [auth]
+      summary: Logout current user
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      tags: [auth]
+      summary: Get current authenticated user
+      responses:
+        "200":
+          description: Current user profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/admin/login:
+    post:
+      operationId: loginAdmin
+      tags: [auth]
+      summary: Login as admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminLogin"
+      responses:
+        "200":
+          description: Admin logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/admin/logout:
+    post:
+      operationId: logoutAdmin
+      tags: [auth]
+      summary: Logout admin
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /auth/admin/me:
+    get:
+      operationId: getCurrentAdmin
+      tags: [auth]
+      summary: Get current admin profile
+      responses:
+        "200":
+          description: Admin profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Admin"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ─── DASHBOARD ──────────────────────────────────────────────────────
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get admin dashboard summary metrics
+      responses:
+        "200":
+          description: Dashboard metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/risk-distribution:
+    get:
+      operationId: getRiskDistribution
+      tags: [dashboard]
+      summary: Get user risk level distribution counts
+      responses:
+        "200":
+          description: Risk distribution
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RiskDistribution"
+
+  /dashboard/recent-alerts:
+    get:
+      operationId: getRecentAlerts
+      tags: [dashboard]
+      summary: Get most recent alerts across all users
+      responses:
+        "200":
+          description: Recent alerts list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AlertWithUser"
+
+  /dashboard/alert-trend:
+    get:
+      operationId: getAlertTrend
+      tags: [dashboard]
+      summary: Get daily alert counts for past 7 days
+      responses:
+        "200":
+          description: Alert trend
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DayCount"
+
+  /dashboard/high-risk-users:
+    get:
+      operationId: getHighRiskUsers
+      tags: [dashboard]
+      summary: Get top high-risk users
+      responses:
+        "200":
+          description: High risk user list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserRiskSummary"
+
+  /dashboard/user-summary:
+    get:
+      operationId: getUserDashboard
+      tags: [dashboard]
+      summary: Get current user dashboard data (risk, events, alerts)
+      responses:
+        "200":
+          description: User dashboard
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserDashboard"
+
+  # ─── USERS ──────────────────────────────────────────────────────────
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List all users (admin)
+      parameters:
+        - name: riskLevel
+          in: query
+          schema:
+            type: string
+            enum: [safe, medium, high, critical]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, blocked, frozen]
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+
+  /users/{userId}:
+    get:
+      operationId: getUser
+      tags: [users]
+      summary: Get user by ID
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /users/{userId}/investigation:
+    get:
+      operationId: getUserInvestigation
+      tags: [users]
+      summary: Get full investigation data for a user (admin)
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Investigation data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserInvestigation"
+
+  /users/{userId}/block:
+    post:
+      operationId: blockUser
+      tags: [users]
+      summary: Block a user (admin)
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User blocked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /users/{userId}/unblock:
+    post:
+      operationId: unblockUser
+      tags: [users]
+      summary: Unblock a user (admin)
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User unblocked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /users/{userId}/freeze:
+    post:
+      operationId: freezeUser
+      tags: [users]
+      summary: Freeze a user account (admin)
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Account frozen
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /users/{userId}/risk-timeline:
+    get:
+      operationId: getUserRiskTimeline
+      tags: [users]
+      summary: Get risk score history for a user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Risk timeline events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RiskEvent"
+
+  # ─── DEVICES ────────────────────────────────────────────────────────
+  /devices/me:
+    get:
+      operationId: getMyDevices
+      tags: [devices]
+      summary: Get all devices for the current user
+      responses:
+        "200":
+          description: Device list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Device"
+
+  /devices/{userId}:
+    get:
+      operationId: getUserDevices
+      tags: [devices]
+      summary: Get all devices for a specific user (admin)
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Device list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Device"
+
+  # ─── TRANSACTIONS ────────────────────────────────────────────────────
+  /transactions:
+    post:
+      operationId: createTransaction
+      tags: [transactions]
+      summary: Create a new transaction (user)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransactionInput"
+      responses:
+        "201":
+          description: Transaction created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /transactions/me:
+    get:
+      operationId: getMyTransactions
+      tags: [transactions]
+      summary: Get all transactions for the current user
+      responses:
+        "200":
+          description: Transaction list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Transaction"
+
+  /transactions/{userId}:
+    get:
+      operationId: getUserTransactions
+      tags: [transactions]
+      summary: Get transactions for a specific user (admin)
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Transaction list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Transaction"
+
+  # ─── ALERTS ─────────────────────────────────────────────────────────
+  /alerts/me:
+    get:
+      operationId: getMyAlerts
+      tags: [alerts]
+      summary: Get all alerts for the current user
+      responses:
+        "200":
+          description: Alert list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Alert"
+
+  /alerts:
+    get:
+      operationId: getAllAlerts
+      tags: [alerts]
+      summary: Get all alerts (admin)
+      parameters:
+        - name: severity
+          in: query
+          schema:
+            type: string
+            enum: [low, medium, high, critical]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [open, under_investigation, resolved]
+        - name: userId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Alert list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AlertWithUser"
+
+  /alerts/{alertId}/resolve:
+    post:
+      operationId: resolveAlert
+      tags: [alerts]
+      summary: Mark alert as resolved (admin)
+      parameters:
+        - name: alertId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Alert resolved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+
+  /alerts/{alertId}/investigate:
+    post:
+      operationId: investigateAlert
+      tags: [alerts]
+      summary: Mark alert as under investigation (admin)
+      parameters:
+        - name: alertId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Alert under investigation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+
+  # ─── LOGIN LOGS ──────────────────────────────────────────────────────
+  /login-logs/me:
+    get:
+      operationId: getMyLoginHistory
+      tags: [loginLogs]
+      summary: Get login history for current user
+      responses:
+        "200":
+          description: Login log list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LoginLog"
+
+  /login-logs/{userId}:
+    get:
+      operationId: getUserLoginHistory
+      tags: [loginLogs]
+      summary: Get login history for a specific user (admin)
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Login log list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LoginLog"
+
+  # ─── AUDIT LOGS ──────────────────────────────────────────────────────
+  /audit-logs:
+    get:
+      operationId: getAuditLogs
+      tags: [auditLogs]
+      summary: Get all audit logs (admin)
+      parameters:
+        - name: userId
+          in: query
+          schema:
+            type: integer
+        - name: action
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Audit log list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AuditLog"
+
+  # ─── GEOGRAPHIC ──────────────────────────────────────────────────────
+  /geo/login-locations:
+    get:
+      operationId: getLoginLocations
+      tags: [admin]
+      summary: Get recent login locations for geographic monitoring
+      responses:
+        "200":
+          description: Location list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LoginLocation"
+
+  # ─── PASSWORD RECOVERY ────────────────────────────────────────────────
+  /auth/request-password-reset:
+    post:
+      operationId: requestPasswordReset
+      tags: [auth]
+      summary: Request a password reset (tracks for risk scoring)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetRequest"
+      responses:
+        "200":
+          description: Reset requested
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +718,602 @@ components:
       required:
         - status
 
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required:
+        - success
+        - message
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+      required:
+        - token
+        - user
+
+    UserRegistration:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+        email:
+          type: string
+          format: email
+        mobile:
+          type: string
+        password:
+          type: string
+          minLength: 6
+        deviceId:
+          type: string
+        browser:
+          type: string
+        os:
+          type: string
+        ip:
+          type: string
+        screenResolution:
+          type: string
+      required:
+        - name
+        - email
+        - mobile
+        - password
+
+    UserLogin:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+        deviceId:
+          type: string
+        browser:
+          type: string
+        os:
+          type: string
+        ip:
+          type: string
+        screenResolution:
+          type: string
+        location:
+          type: string
+      required:
+        - email
+        - password
+
+    AdminLogin:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        mobile:
+          type: string
+        riskScore:
+          type: integer
+        riskLevel:
+          type: string
+          enum: [safe, medium, high, critical]
+        status:
+          type: string
+          enum: [active, blocked, frozen]
+        createdAt:
+          type: string
+          format: date-time
+        lastActivity:
+          type: ["string", "null"]
+          format: date-time
+      required:
+        - id
+        - name
+        - email
+        - mobile
+        - riskScore
+        - riskLevel
+        - status
+        - createdAt
+
+    Admin:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+      required:
+        - id
+        - name
+        - email
+        - role
+
+    Device:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        deviceId:
+          type: string
+        browser:
+          type: string
+        os:
+          type: string
+        ip:
+          type: string
+        location:
+          type: ["string", "null"]
+        isTrusted:
+          type: boolean
+        firstSeen:
+          type: string
+          format: date-time
+        lastUsed:
+          type: string
+          format: date-time
+      required:
+        - id
+        - userId
+        - deviceId
+        - browser
+        - os
+        - ip
+        - isTrusted
+        - firstSeen
+        - lastUsed
+
+    TransactionInput:
+      type: object
+      properties:
+        receiverAccount:
+          type: string
+        receiverName:
+          type: string
+        amount:
+          type: number
+        location:
+          type: string
+        deviceId:
+          type: string
+        note:
+          type: ["string", "null"]
+      required:
+        - receiverAccount
+        - receiverName
+        - amount
+
+    Transaction:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        receiverAccount:
+          type: string
+        receiverName:
+          type: string
+        amount:
+          type: number
+        status:
+          type: string
+          enum: [completed, flagged, blocked]
+        riskImpact:
+          type: integer
+        location:
+          type: ["string", "null"]
+        deviceId:
+          type: ["string", "null"]
+        note:
+          type: ["string", "null"]
+        timestamp:
+          type: string
+          format: date-time
+      required:
+        - id
+        - userId
+        - receiverAccount
+        - receiverName
+        - amount
+        - status
+        - riskImpact
+        - timestamp
+
+    Alert:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        alertType:
+          type: string
+        severity:
+          type: string
+          enum: [low, medium, high, critical]
+        description:
+          type: string
+        status:
+          type: string
+          enum: [open, under_investigation, resolved]
+        riskImpact:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - userId
+        - alertType
+        - severity
+        - description
+        - status
+        - riskImpact
+        - createdAt
+
+    AlertWithUser:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        userName:
+          type: string
+        userEmail:
+          type: string
+        alertType:
+          type: string
+        severity:
+          type: string
+          enum: [low, medium, high, critical]
+        description:
+          type: string
+        status:
+          type: string
+          enum: [open, under_investigation, resolved]
+        riskImpact:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - userId
+        - userName
+        - userEmail
+        - alertType
+        - severity
+        - description
+        - status
+        - riskImpact
+        - createdAt
+
+    LoginLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        deviceId:
+          type: string
+        browser:
+          type: string
+        os:
+          type: string
+        ip:
+          type: string
+        location:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [success, failed, suspicious]
+        timestamp:
+          type: string
+          format: date-time
+      required:
+        - id
+        - userId
+        - deviceId
+        - browser
+        - os
+        - ip
+        - status
+        - timestamp
+
+    AuditLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        actor:
+          type: string
+        actorType:
+          type: string
+          enum: [admin, user, system]
+        action:
+          type: string
+        targetUserId:
+          type: ["integer", "null"]
+        details:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+      required:
+        - id
+        - actor
+        - actorType
+        - action
+        - details
+        - timestamp
+
+    DashboardSummary:
+      type: object
+      properties:
+        totalUsers:
+          type: integer
+        activeUsers:
+          type: integer
+        highRiskUsers:
+          type: integer
+        criticalRiskUsers:
+          type: integer
+        totalAlerts:
+          type: integer
+        openAlerts:
+          type: integer
+        fraudIncidents:
+          type: integer
+        totalTransactions:
+          type: integer
+        flaggedTransactions:
+          type: integer
+        newUsersToday:
+          type: integer
+      required:
+        - totalUsers
+        - activeUsers
+        - highRiskUsers
+        - criticalRiskUsers
+        - totalAlerts
+        - openAlerts
+        - fraudIncidents
+        - totalTransactions
+        - flaggedTransactions
+        - newUsersToday
+
+    RiskDistribution:
+      type: object
+      properties:
+        safe:
+          type: integer
+        medium:
+          type: integer
+        high:
+          type: integer
+        critical:
+          type: integer
+      required:
+        - safe
+        - medium
+        - high
+        - critical
+
+    DayCount:
+      type: object
+      properties:
+        date:
+          type: string
+        count:
+          type: integer
+      required:
+        - date
+        - count
+
+    UserRiskSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        riskScore:
+          type: integer
+        riskLevel:
+          type: string
+          enum: [safe, medium, high, critical]
+        status:
+          type: string
+          enum: [active, blocked, frozen]
+        alertCount:
+          type: integer
+        lastActivity:
+          type: ["string", "null"]
+          format: date-time
+      required:
+        - id
+        - name
+        - email
+        - riskScore
+        - riskLevel
+        - status
+        - alertCount
+
+    UserDashboard:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        recentAlerts:
+          type: array
+          items:
+            $ref: "#/components/schemas/Alert"
+        recentTransactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+        recentLoginLogs:
+          type: array
+          items:
+            $ref: "#/components/schemas/LoginLog"
+        devices:
+          type: array
+          items:
+            $ref: "#/components/schemas/Device"
+        riskTimeline:
+          type: array
+          items:
+            $ref: "#/components/schemas/RiskEvent"
+      required:
+        - user
+        - recentAlerts
+        - recentTransactions
+        - recentLoginLogs
+        - devices
+        - riskTimeline
+
+    UserInvestigation:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        devices:
+          type: array
+          items:
+            $ref: "#/components/schemas/Device"
+        loginLogs:
+          type: array
+          items:
+            $ref: "#/components/schemas/LoginLog"
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+        alerts:
+          type: array
+          items:
+            $ref: "#/components/schemas/Alert"
+        riskTimeline:
+          type: array
+          items:
+            $ref: "#/components/schemas/RiskEvent"
+      required:
+        - user
+        - devices
+        - loginLogs
+        - transactions
+        - alerts
+        - riskTimeline
+
+    RiskEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        eventType:
+          type: string
+        riskDelta:
+          type: integer
+        riskScoreBefore:
+          type: integer
+        riskScoreAfter:
+          type: integer
+        description:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - userId
+        - eventType
+        - riskDelta
+        - riskScoreBefore
+        - riskScoreAfter
+        - description
+        - createdAt
+
+    LoginLocation:
+      type: object
+      properties:
+        userId:
+          type: integer
+        userName:
+          type: string
+        ip:
+          type: string
+        location:
+          type: string
+        city:
+          type: ["string", "null"]
+        country:
+          type: ["string", "null"]
+        timestamp:
+          type: string
+          format: date-time
+      required:
+        - userId
+        - userName
+        - ip
+        - location
+        - timestamp
+
+    UserRiskSummaryList:
+      type: array
+      items:
+        $ref: "#/components/schemas/UserRiskSummary"
+
+    PasswordResetRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+      required:
+        - email
